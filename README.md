@@ -123,6 +123,7 @@ Vercel → **Add New → Project** → GitHub repo chunein → **Root Directory:
 | `TRUST_PROXY` | `2` |
 | `CLIENT_URL` | frontend ka URL (jaise `https://kherli-seva.vercel.app`) |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` / `MAIL_FROM` | Gmail App Password (upar step 4) — production me iske bina forgot password nahi chalega |
+| `CLOUDINARY_URL` | Cloudinary dashboard → API Keys → "API environment variable" (`cloudinary://KEY:SECRET@CLOUD_NAME`). Photos Cloudinary par jaayengi; khali chhodne par MongoDB me |
 
 Deploy ke baad `https://<backend>.vercel.app/api/health` kholkar `{"ok":true}` dekhein.
 

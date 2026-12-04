@@ -1,11 +1,17 @@
 /**
  * Photo upload: file memory me aati hai, asli image hai ya nahi check hoti hai,
- * aur zaroorat padne par MongoDB (files collection) me save hoti hai.
+ * aur zaroorat padne par save hoti hai:
+ *   - CLOUDINARY_URL set ho to Cloudinary par (DB me poora https URL jaata hai)
+ *   - warna MongoDB (files collection) me (DB me sirf file ka naam)
  * (Vercel jaise serverless host par disk par rakhi file mit jaati hai.)
  */
 const multer = require('multer');
 const crypto = require('crypto');
 const { File } = require('../models');
+
+const useCloudinary = Boolean(process.env.CLOUDINARY_URL);
+const cloudinary = useCloudinary ? require('cloudinary').v2 : null; // CLOUDINARY_URL khud padh leta hai
+const CLOUD_FOLDER = process.env.CLOUDINARY_FOLDER || 'jan-samasya';
 
 const ALLOWED = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' };
 const MAX_MB = 4; // Vercel par request ki seema ~4.5MB hai; browser photo pehle hi chhoti kar deta hai
@@ -36,11 +42,40 @@ function checkUploadedImage(req, res, next) {
   next();
 }
 
-/** Photo ko DB me save karta hai; naam lautata hai */
+/** Photo save karta hai; Cloudinary ka https URL ya MongoDB file ka naam lautata hai */
 async function storeFile(file) {
   if (!file) return null;
+  if (useCloudinary) {
+    const publicId = file.filename.replace(/\.[a-z]+$/, '');
+    const r = await new Promise((resolve, reject) => {
+      cloudinary.uploader
+        .upload_stream({ folder: CLOUD_FOLDER, public_id: publicId, resource_type: 'image', overwrite: false }, (err, out) =>
+          err ? reject(err) : resolve(out)
+        )
+        .end(file.buffer);
+    });
+    return r.secure_url;
+  }
   await File.create({ _id: file.filename, mime: file.mimetype, size: file.size, data: file.buffer });
   return file.filename;
 }
 
-module.exports = { upload, checkUploadedImage, storeFile, MAX_MB };
+/** Cloudinary URL se public_id: .../upload/v123/jan-samasya/abc.jpg -> jan-samasya/abc */
+function cloudinaryId(url) {
+  const m = /\/upload\/(?:v\d+\/)?(.+)\.[a-z0-9]+$/i.exec(url);
+  return m ? m[1] : null;
+}
+
+/** Purani photos hatata hai (Cloudinary ya MongoDB, jahan bhi hon). Fail hone par request nahi rukti. */
+async function removeFiles(names) {
+  const list = (names || []).filter(Boolean);
+  const urls = list.filter((n) => /^https?:\/\//.test(n));
+  const local = list.filter((n) => !/^https?:\/\//.test(n));
+  if (local.length) await File.deleteMany({ _id: { $in: local } });
+  if (urls.length && cloudinary) {
+    const ids = urls.map(cloudinaryId).filter(Boolean);
+    if (ids.length) await cloudinary.api.delete_resources(ids).catch((e) => console.error('Cloudinary delete:', e.message || e));
+  }
+}
+
+module.exports = { upload, checkUploadedImage, storeFile, removeFiles, MAX_MB };

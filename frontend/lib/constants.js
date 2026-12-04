@@ -26,4 +26,5 @@ export function fmtDate(d, withTime = true) {
   });
 }
 
-export const uploadUrl = (f) => (f ? `/uploads/${encodeURIComponent(f)}` : null);
+// Cloudinary photo = poora https URL; purani / MongoDB photo = sirf naam
+export const uploadUrl = (f) => (!f ? null : /^https:\/\//.test(f) ? f : `/uploads/${encodeURIComponent(f)}`);

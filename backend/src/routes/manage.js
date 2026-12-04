@@ -5,7 +5,7 @@ const {
   Admin, Department, Ward, Complaint, ComplaintUpdate, QrCode, Setting, AuditLog, nextId, mapById, strip,
 } = require('../models');
 const { requireAuth, requireRole } = require('../middleware/auth');
-const { upload, checkUploadedImage, storeFile } = require('../middleware/upload');
+const { upload, checkUploadedImage, storeFile, removeFiles } = require('../middleware/upload');
 const { clean, audit, isMobile, isEmail, istDayStart, sortWards } = require('../utils/helpers');
 
 const router = express.Router();
@@ -450,10 +450,12 @@ router.put('/settings', chairmanOnly, async (req, res) => {
 
 router.post('/settings/photo', chairmanOnly, upload.single('photo'), checkUploadedImage, async (req, res) => {
   if (!req.file) return res.status(400).json({ message: 'Photo chunein' });
-  await storeFile(req.file);
-  await Setting.updateOne({ _id: 'chairman_photo' }, { value: req.file.filename }, { upsert: true });
+  const old = await Setting.findById('chairman_photo').lean();
+  const file = await storeFile(req.file);
+  await Setting.updateOne({ _id: 'chairman_photo' }, { value: file }, { upsert: true });
+  if (old && old.value && old.value !== file) await removeFiles([old.value]);
   await audit(req, 'chairman_photo_updated');
-  res.json({ message: 'Photo update ho gayi', file: req.file.filename });
+  res.json({ message: 'Photo update ho gayi', file });
 });
 
 /* ------------------------------ AUDIT LOG ------------------------------ */

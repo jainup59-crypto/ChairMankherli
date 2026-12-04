@@ -1,7 +1,7 @@
 const express = require('express');
-const { Complaint, ComplaintUpdate, Department, Ward, QrCode, Admin, File, mapById, strip } = require('../models');
+const { Complaint, ComplaintUpdate, Department, Ward, QrCode, Admin, mapById, strip } = require('../models');
 const { requireAuth, requireRole } = require('../middleware/auth');
-const { upload, checkUploadedImage, storeFile } = require('../middleware/upload');
+const { upload, checkUploadedImage, storeFile, removeFiles } = require('../middleware/upload');
 const {
   STATUSES, PRIORITIES, STATUS_HI, clean, cleanMultiline, audit, daysFromNow, istDate, escapeRegex,
 } = require('../utils/helpers');
@@ -260,7 +260,7 @@ router.delete('/:id', requireRole('chairman'), async (req, res) => {
   await Complaint.deleteOne({ id: c.id });
   await ComplaintUpdate.deleteMany({ complaint_id: c.id });
   const photos = [c.photo, c.resolution_photo].filter(Boolean);
-  if (photos.length) await File.deleteMany({ _id: { $in: photos } });
+  if (photos.length) await removeFiles(photos);
   await audit(req, 'complaint_deleted', { ticket: c.ticket_no, title: c.title });
   res.json({ message: 'Shikayat delete ho gayi' });
 });
