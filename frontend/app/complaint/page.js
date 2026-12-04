@@ -29,6 +29,7 @@ function ComplaintForm() {
   const [loc, setLoc] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [fieldErr, setFieldErr] = useState(null); // { id, msg } — kaunsa khaana galat hai
   const [done, setDone] = useState(null);
   const [step, setStep] = useState(1); // 1 = nagrik + samasya ki jankari, 2 = vibhag chunna
   const fileRef = useRef(null);
@@ -79,7 +80,31 @@ function ComplaintForm() {
       ? { ...f, department_id: '' } : f));
   }, [meta, form.department_id]);
 
-  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const set = (k) => (e) => { setForm((f) => ({ ...f, [k]: e.target.value })); setFieldErr(null); };
+
+  // Step 1 ki jaanch (backend ke niyam jaise). Galat khaane par wahi le jaata hai aur uske niche sandesh dikhata hai.
+  function checkStep1() {
+    const v = (x) => String(x || '').trim();
+    const rules = [
+      ['name', v(form.citizen_name).length >= 2, t('अपना नाम लिखें', 'Write your name')],
+      ['mobile', /^[6-9]\d{9}$/.test(form.citizen_mobile), t('सही 10 अंकों का मोबाइल नंबर लिखें (6, 7, 8 या 9 से शुरू)', 'Enter a valid 10-digit mobile number (starting with 6, 7, 8 or 9)')],
+      ['title', v(form.title).length >= 3, t('समस्या एक लाइन में लिखें (कम से कम 3 अक्षर)', 'Write the problem in one line (at least 3 characters)')],
+      ['desc', v(form.description).length >= 10, t('समस्या की पूरी जानकारी लिखें (कम से कम 10 अक्षर)', 'Describe the problem in detail (at least 10 characters)')],
+      ['address', v(form.address).length >= 5, t('पूरा पता लिखें (कम से कम 5 अक्षर)', 'Write the full address (at least 5 characters)')],
+    ];
+    const bad = rules.find(([, ok]) => !ok);
+    if (!bad) return true;
+    setFieldErr({ id: bad[0], msg: bad[2] });
+    const el = document.getElementById(bad[0]);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.focus({ preventScroll: true });
+    }
+    return false;
+  }
+  const errFor = (id) =>
+    fieldErr?.id === id ? <p className="mt-1 flex items-center gap-1 text-sm font-semibold text-red-700"><CircleAlert className="h-4 w-4 shrink-0" /> {fieldErr.msg}</p> : null;
+  const errCls = (id) => (fieldErr?.id === id ? ' border-red-500 ring-2 ring-red-200' : '');
 
   async function onPhoto(e) {
     const f = e.target.files?.[0];
@@ -114,8 +139,11 @@ function ComplaintForm() {
   async function submit(e) {
     e.preventDefault();
     setError('');
-    if (!/^[6-9]\d{9}$/.test(form.citizen_mobile)) return setError(t('सही 10 अंकों का मोबाइल नंबर लिखें', 'Enter a valid 10-digit mobile number'));
-    if (step === 1) return goStep(2);
+    if (step === 1) {
+      if (checkStep1()) goStep(2);
+      return;
+    }
+    if (!checkStep1()) return goStep(1);
     if (!form.department_id) return setError(t('कृपया विभाग चुनें', 'Please select a department'));
     setBusy(true);
     try {
@@ -203,7 +231,7 @@ function ComplaintForm() {
         ) : null}
         {metaError ? <p className="mt-3 flex items-center gap-2 rounded-xl bg-red-50 p-3 text-red-700"><CircleAlert className="h-5 w-5 shrink-0" /> {metaError}</p> : null}
 
-        <form onSubmit={submit} className="mt-6 space-y-5">
+        <form onSubmit={submit} noValidate className="mt-6 space-y-5">
           {step === 1 ? (
             <>
               <p className="text-slate-500">{t('सभी * वाले खाने ज़रूरी हैं। आपकी जानकारी गोपनीय रहेगी।', 'All fields marked * are required. Your details will be kept confidential.')}</p>
@@ -213,12 +241,14 @@ function ComplaintForm() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label className="label" htmlFor="name">{t('नाम', 'Name')} *</label>
-                  <input id="name" className="input" maxLength={120} required value={form.citizen_name} onChange={set('citizen_name')} autoComplete="name" />
+                  <input id="name" className={'input' + errCls('name')} maxLength={120} required value={form.citizen_name} onChange={set('citizen_name')} autoComplete="name" />
+                  {errFor('name')}
                 </div>
                 <div>
                   <label className="label" htmlFor="mobile">{t('मोबाइल नंबर', 'Mobile number')} *</label>
-                  <input id="mobile" className="input" inputMode="numeric" maxLength={10} pattern="[6-9][0-9]{9}" required
-                    value={form.citizen_mobile} onChange={(e) => setForm((f) => ({ ...f, citizen_mobile: e.target.value.replace(/\D/g, '') }))} autoComplete="tel" placeholder={t('10 अंक', '10 digits')} />
+                  <input id="mobile" className={'input' + errCls('mobile')} inputMode="numeric" maxLength={10} pattern="[6-9][0-9]{9}" required
+                    value={form.citizen_mobile} onChange={(e) => { setForm((f) => ({ ...f, citizen_mobile: e.target.value.replace(/\D/g, '') })); setFieldErr(null); }} autoComplete="tel" placeholder={t('10 अंक', '10 digits')} />
+                  {errFor('mobile')}
                 </div>
               </div>
               <p className="flex gap-1.5 text-xs text-slate-500"><Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" /> {t('आपका मोबाइल नंबर सार्वजनिक नहीं होगा। इसी नंबर से आप शिकायत की स्थिति देख सकेंगे।', 'Your mobile number will not be made public. You can track the complaint with this number.')}</p>
@@ -229,11 +259,13 @@ function ComplaintForm() {
               <div className="label text-base">2. {t('समस्या का विवरण', 'Problem details')}</div>
               <div>
                 <label className="label" htmlFor="title">{t('समस्या एक लाइन में', 'Problem in one line')} *</label>
-                <input id="title" className="input" maxLength={200} required value={form.title} onChange={set('title')} placeholder={t('जैसे: 3 दिन से पानी नहीं आ रहा', 'e.g. No water supply for 3 days')} />
+                <input id="title" className={'input' + errCls('title')} maxLength={200} required value={form.title} onChange={set('title')} placeholder={t('जैसे: 3 दिन से पानी नहीं आ रहा', 'e.g. No water supply for 3 days')} />
+                {errFor('title')}
               </div>
               <div>
                 <label className="label" htmlFor="desc">{t('पूरी जानकारी', 'Full description')} *</label>
-                <textarea id="desc" className="input min-h-28" maxLength={3000} required value={form.description} onChange={set('description')} placeholder={t('समस्या कब से है, कितने घर प्रभावित हैं, आदि', 'Since when, how many houses are affected, etc.')} />
+                <textarea id="desc" className={'input min-h-28' + errCls('desc')} maxLength={3000} required value={form.description} onChange={set('description')} placeholder={t('समस्या कब से है, कितने घर प्रभावित हैं, आदि', 'Since when, how many houses are affected, etc.')} />
+                {errFor('desc')}
               </div>
               <div>
                 <span className="label">{t('फोटो (वैकल्पिक)', 'Photo (optional)')}</span>
@@ -268,7 +300,8 @@ function ComplaintForm() {
               </div>
               <div>
                 <label className="label" htmlFor="address">{t('पूरा पता', 'Full address')} *</label>
-                <textarea id="address" className="input min-h-20" maxLength={500} required value={form.address} onChange={set('address')} placeholder={t('गली / मोहल्ला / मकान नंबर', 'Street / locality / house number')} />
+                <textarea id="address" className={'input min-h-20' + errCls('address')} maxLength={500} required value={form.address} onChange={set('address')} placeholder={t('गली / मोहल्ला / मकान नंबर', 'Street / locality / house number')} />
+                {errFor('address')}
               </div>
               <button type="button" onClick={getLocation} className="btn-ghost btn-sm border border-slate-300"><LocateFixed className="h-4 w-4" /> {t('मेरी अभी की लोकेशन जोड़ें', 'Add my current location')}</button>
               {loc ? <p className={`text-sm ${loc.ok ? 'font-semibold text-bharat-green' : loc.ok === false ? 'text-amber-700' : 'text-slate-600'}`}>{loc.text}</p> : null}
