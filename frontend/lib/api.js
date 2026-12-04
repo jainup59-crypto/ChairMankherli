@@ -1,5 +1,7 @@
 'use client';
 
+import { getLang } from './i18n';
+
 const TOKEN_KEY = 'js_admin_token';
 const ADMIN_KEY = 'js_admin';
 
@@ -27,7 +29,7 @@ export const auth = {
  * fetch wrapper: JSON / FormData dono, JWT header automatically, 401 par login page.
  */
 export async function api(path, { method = 'GET', body, auth: withAuth = true, raw = false } = {}) {
-  const headers = {};
+  const headers = { 'X-Lang': getLang() };
   const token = withAuth ? auth.getToken() : null;
   if (token) headers.Authorization = `Bearer ${token}`;
   let payload = body;

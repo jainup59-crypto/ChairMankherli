@@ -9,6 +9,7 @@ const multer = require('multer');
 const { connectDB } = require('./config/db');
 const { File } = require('./models');
 const { MAX_MB } = require('./middleware/upload');
+const { langMiddleware } = require('./utils/i18n');
 
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
   throw new Error('JWT_SECRET .env / Vercel env me set karein (kam se kam 32 characters)');
@@ -24,6 +25,7 @@ app.use(
     origin: (process.env.CLIENT_URL || 'http://localhost:3000').split(',').map((s) => s.trim()),
   })
 );
+app.use(langMiddleware); // X-Lang: en -> English messages
 app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ extended: false, limit: '100kb' }));
 

@@ -183,6 +183,7 @@ router.get('/track', trackLimiter, async (req, res) => {
       status: r.status,
       created_at: r.created_at,
       dept_hi: depts.get(r.department_id)?.name_hi || null,
+      dept_en: depts.get(r.department_id)?.name_en || null,
       dept_icon: depts.get(r.department_id)?.icon || null,
       ticket_hint: `${r.ticket_no.slice(0, 7)}XXXX${r.ticket_no.slice(-2)}`,
     }));

@@ -110,7 +110,7 @@ router.get('/export.csv', async (req, res) => {
   const header = ['Ticket', 'Date', 'Name', 'Mobile', 'Ward', 'Department', 'Title', 'Address', 'Status', 'Priority', 'Due', 'Resolved', 'Rating'];
   const lines = rows.map((r) =>
     [r.ticket_no, fmt(r.created_at), r.citizen_name, r.citizen_mobile, r.ward_name || '', r.dept_en, r.title, r.address,
-      STATUS_HI[r.status], r.priority, fmt(r.due_at), fmt(r.resolved_at), r.rating || ''].map(esc).join(',')
+      req.lang === 'en' ? r.status.replace('_', ' ') : STATUS_HI[r.status], r.priority, fmt(r.due_at), fmt(r.resolved_at), r.rating || ''].map(esc).join(',')
   );
   await audit(req, 'export_csv', { count: rows.length });
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
@@ -218,7 +218,7 @@ router.patch('/:id/transfer', async (req, res) => {
   const remark = clean(req.body?.remark, 500);
   if (deptId === c.department_id) return res.status(400).json({ message: 'Shikayat pehle se isi vibhag me hai' });
   if (remark.length < 3) return res.status(400).json({ message: 'Transfer ka karan likhein' });
-  const d = await Department.findOne({ id: deptId, is_active: true }, { id: 1, name_hi: 1, sla_days: 1 }).lean();
+  const d = await Department.findOne({ id: deptId, is_active: true }, { id: 1, name_hi: 1, name_en: 1, sla_days: 1 }).lean();
   if (!d) return res.status(400).json({ message: 'Vibhag sahi nahi hai' });
 
   await Complaint.updateOne({ id: c.id }, { department_id: d.id, status: 'pending', due_at: daysFromNow(d.sla_days) });
@@ -231,7 +231,7 @@ router.patch('/:id/transfer', async (req, res) => {
     remark: `${c.dept_hi} से ${d.name_hi} को भेजी गई — ${remark}`,
   });
   await audit(req, 'complaint_transfer', { ticket: c.ticket_no, to: d.id });
-  res.json({ message: `Shikayat ${d.name_hi} ko bhej di gayi` });
+  res.json({ message: req.lang === 'en' ? `Complaint sent to ${d.name_en}` : `Shikayat ${d.name_hi} ko bhej di gayi` });
 });
 
 /** Priority / due date - sirf Chairman */

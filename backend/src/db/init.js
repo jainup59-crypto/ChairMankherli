@@ -34,6 +34,13 @@ const SETTINGS = {
   chairman_message:
     'आपकी हर समस्या हमारी जिम्मेदारी है। QR कोड स्कैन करें, अपनी समस्या दर्ज करें — संबंधित विभाग तुरंत कार्यवाही करेगा।',
   tagline: 'सबका साथ, सबका विकास, सबका विश्वास, सबका प्रयास',
+  // English website ke liye
+  district_en: 'Kherli, Alwar (Rajasthan)',
+  chairman_name_en: 'Hon. Chairman',
+  chairman_designation_en: 'Chairman, Municipal Board',
+  chairman_message_en:
+    'Every problem of yours is our responsibility. Scan the QR code and file your complaint — the concerned department will act on it promptly.',
+  tagline_en: 'Sabka Saath, Sabka Vikas, Sabka Vishwas, Sabka Prayas',
   helpline: '',
   whatsapp: '',
 };

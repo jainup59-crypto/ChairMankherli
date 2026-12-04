@@ -34,6 +34,7 @@ Chairman ke liye shikayat (complaint) portal — **QR code scan karo → apni sa
 
 - **Auto-routing:** nagrik jo vibhag chunta hai, shikayat sirf usi vibhag ke sub-admin ko dikhti hai (server-side enforce, URL badal kar bhi bypass nahi hota)
 - **Bahut saare QR:** Admin → QR कोड me ek click me har ward ka QR, ya jagah ke naam (bus stand, bazaar, tanki...) likh kar 200 tak QR ek saath. Har QR ka apna code (`/complaint?q=CODE`) → kitni baar scan hua, kitni shikayat aayi, us QR ki shikayaton ki list. QR band / chalu kar sakte hain. Chune hue QR ke poster ek saath print (har poster alag page) ya ZIP me PNG download. Domain badalne par wahi QR code dobara print kar sakte hain
+- **हिंदी / English:** har page par bhasha badalne ka button (website header, login page, admin sidebar). Pasand cookie me yaad rehti hai. Vibhag ke naam, website settings (`_en` wale khane), status, tarikh aur server ke error messages bhi English me. Naya text jodte samay `t('हिंदी', 'English')` likhein (`frontend/lib/i18n.js`); naya server message ho to uska English `backend/src/utils/i18n.js` me
 - **Nagrik ko login nahi:** QR scan → seedha form. Login sirf Chairman / vibhag adhikari ke liye (JWT)
 - **SLA / samay-seema:** har vibhag ke liye din tay (bijli 3, sadak 15...). Samay paar hone par laal "⏰ समय-सीमा पार" alert
 - **Photo:** nagrik samasya ki photo, adhikari kaam poora hone ki photo (saboot) daalta hai. Photo browser me hi chhoti ho jaati hai (gaon ke kam internet ke liye)

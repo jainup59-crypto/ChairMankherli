@@ -138,6 +138,7 @@ router.get('/stats', async (req, res) => {
     ...r,
     dept_icon: recentDepts.get(department_id)?.icon || null,
     dept_hi: recentDepts.get(department_id)?.name_hi || null,
+    dept_en: recentDepts.get(department_id)?.name_en || null,
   }));
 
   res.json({
@@ -242,6 +243,7 @@ router.get('/users', chairmanOnly, async (req, res) => {
     data: rows.map((a) => ({
       ...a,
       dept_hi: depts.get(a.department_id)?.name_hi || null,
+      dept_en: depts.get(a.department_id)?.name_en || null,
       dept_icon: depts.get(a.department_id)?.icon || null,
     })),
   });
@@ -361,6 +363,7 @@ router.get('/qr-codes', chairmanOnly, async (req, res) => {
         ward_name: w ? w.name : null,
         ward_no: w ? w.ward_no : null,
         dept_hi: d ? d.name_hi : null,
+        dept_en: d ? d.name_en : null,
         dept_icon: d ? d.icon : null,
         dept_slug: d ? d.slug : null,
         complaints: perQr.get(q.id) || 0,
@@ -419,9 +422,11 @@ router.put('/qr-codes/:id', chairmanOnly, async (req, res) => {
 });
 
 /* ------------------------------ SETTINGS ------------------------------ */
+// "_en" = English website par dikhne wala roop (khaali ho to Hindi wala)
 const SETTING_KEYS = [
-  'org_name', 'org_name_en', 'district', 'chairman_name', 'chairman_designation',
-  'chairman_message', 'tagline', 'helpline', 'whatsapp',
+  'org_name', 'org_name_en', 'district', 'district_en', 'chairman_name', 'chairman_name_en',
+  'chairman_designation', 'chairman_designation_en', 'chairman_message', 'chairman_message_en',
+  'tagline', 'tagline_en', 'helpline', 'whatsapp',
 ];
 
 router.get('/settings', async (req, res) => {
@@ -434,7 +439,7 @@ router.put('/settings', chairmanOnly, async (req, res) => {
     if (req.body && k in req.body) {
       await Setting.updateOne(
         { _id: k },
-        { value: clean(req.body[k], k === 'chairman_message' ? 1000 : 200) },
+        { value: clean(req.body[k], k.startsWith('chairman_message') ? 1000 : 200) },
         { upsert: true }
       );
     }
