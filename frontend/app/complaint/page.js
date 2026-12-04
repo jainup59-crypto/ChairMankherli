@@ -32,6 +32,14 @@ function ComplaintForm() {
   const [done, setDone] = useState(null);
   const [step, setStep] = useState(1); // 1 = nagrik + samasya ki jankari, 2 = vibhag chunna
   const fileRef = useRef(null);
+  const stepsRef = useRef(null);
+
+  // step badalne par seedha form ke step wale hisse par le jaao (page ke bilkul upar nahi)
+  function goStep(n) {
+    setStep(n);
+    setError('');
+    requestAnimationFrame(() => stepsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }
   const qrCode = (params.get('q') || '').trim().toUpperCase().slice(0, 12);
   const source = qrCode || params.get('src') === 'qr' ? 'qr' : 'web';
   const [qrInfo, setQrInfo] = useState(null); // { label } — kis QR se aaye
@@ -107,11 +115,7 @@ function ComplaintForm() {
     e.preventDefault();
     setError('');
     if (!/^[6-9]\d{9}$/.test(form.citizen_mobile)) return setError(t('सही 10 अंकों का मोबाइल नंबर लिखें', 'Enter a valid 10-digit mobile number'));
-    if (step === 1) {
-      setStep(2);
-      setTimeout(() => window.scrollTo({ top: 0 }), 0);
-      return;
-    }
+    if (step === 1) return goStep(2);
     if (!form.department_id) return setError(t('कृपया विभाग चुनें', 'Please select a department'));
     setBusy(true);
     try {
@@ -185,7 +189,7 @@ function ComplaintForm() {
       <div className="mx-auto max-w-2xl px-4 py-8">
         <h1 className="flex items-center gap-2 text-2xl font-extrabold sm:text-3xl"><FilePenLine className="h-7 w-7 text-saffron-600" /> {t('शिकायत दर्ज करें', 'File a Complaint')}</h1>
         {/* Step indicator */}
-        <div className="mt-4 flex items-center gap-2 text-sm font-semibold">
+        <div ref={stepsRef} className="mt-4 flex scroll-mt-4 items-center gap-2 text-sm font-semibold">
           <span className={`flex items-center gap-2 rounded-full px-3 py-1 ${step === 1 ? 'bg-saffron-600 text-white' : 'bg-green-100 text-green-800'}`}>
             {step === 1 ? '1' : <Check className="h-4 w-4" />} {t('आपकी जानकारी व समस्या', 'Your details & problem')}
           </span>
@@ -302,7 +306,7 @@ function ComplaintForm() {
               <div className="card space-y-1 p-5 text-sm">
                 <div className="flex items-center justify-between">
                   <b>{t('आपकी शिकायत', 'Your complaint')}</b>
-                  <button type="button" onClick={() => { setStep(1); setError(''); }} className="inline-flex items-center gap-1 text-saffron-700 underline"><Pencil className="h-3.5 w-3.5" /> {t('बदलें', 'Edit')}</button>
+                  <button type="button" onClick={() => goStep(1)} className="inline-flex items-center gap-1 text-saffron-700 underline"><Pencil className="h-3.5 w-3.5" /> {t('बदलें', 'Edit')}</button>
                 </div>
                 <div className="font-semibold">{form.title}</div>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-600"><span className="inline-flex items-center gap-1"><User className="h-4 w-4" /> {form.citizen_name}</span><span className="inline-flex items-center gap-1"><Smartphone className="h-4 w-4" /> {form.citizen_mobile}</span></div>
@@ -312,7 +316,7 @@ function ComplaintForm() {
 
               {error ? <p className="flex items-center gap-2 rounded-xl bg-red-50 p-3 font-semibold text-red-700"><CircleAlert className="h-5 w-5 shrink-0" /> {error}</p> : null}
               <div className="grid grid-cols-[auto_1fr] gap-3">
-                <button type="button" onClick={() => { setStep(1); setError(''); }} className="btn-ghost border bg-white py-4"><ArrowLeft className="h-5 w-5" /> {t('पीछे', 'Back')}</button>
+                <button type="button" onClick={() => goStep(1)} className="btn-ghost border bg-white py-4"><ArrowLeft className="h-5 w-5" /> {t('पीछे', 'Back')}</button>
                 <button disabled={busy || !form.department_id} className="btn-primary py-4 text-lg">{busy ? t('भेजी जा रही है...', 'Sending...') : <><Send className="h-5 w-5" /> {t('शिकायत भेजें', 'Submit complaint')}</>}</button>
               </div>
             </>
