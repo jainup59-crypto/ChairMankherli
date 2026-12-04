@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+@theme {
+  --color-saffron-50: #fff7ed;
+  --color-saffron-100: #ffedd5;
+  --color-saffron-200: #fed7aa;
+  --color-saffron-400: #fb923c;
+  --color-saffron-500: #ff9933;
+  --color-saffron-600: #f47b20;
+  --color-saffron-700: #c2570c;
+  --color-saffron-800: #9a3412;
+  --color-bharat-green: #138808;
+  --color-bharat-green-dark: #0b5d05;
+  --font-sans: var(--font-mukta), "Noto Sans Devanagari", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+html { scroll-behavior: smooth; }
+body { background: #fffaf5; color: #1e293b; -webkit-font-smoothing: antialiased; }
+
+/* Tiranga patti */
+.tiranga { background: linear-gradient(90deg, #ff9933 0 33.3%, #ffffff 33.3% 66.6%, #138808 66.6% 100%); }
+.saffron-gradient { background: linear-gradient(135deg, #ff9933 0%, #f47b20 55%, #e85d04 100%); }
+
+@utility card { @apply bg-white rounded-2xl shadow-sm border border-orange-100; }
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-semibold transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed;
+}
+@utility btn-primary { @apply btn bg-saffron-600 text-white hover:bg-saffron-700 shadow-sm; }
+@utility btn-green { @apply btn bg-bharat-green text-white hover:bg-bharat-green-dark; }
+@utility btn-outline { @apply btn border border-saffron-600 text-saffron-700 bg-white hover:bg-saffron-50; }
+@utility btn-ghost { @apply btn text-slate-600 hover:bg-slate-100; }
+@utility btn-danger { @apply btn bg-red-600 text-white hover:bg-red-700; }
+@utility btn-sm { @apply px-3 py-1.5 text-sm rounded-lg; }
+@utility input {
+  @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 outline-none transition focus:border-saffron-500 focus:ring-4 focus:ring-orange-100;
+}
+@utility label { @apply block text-sm font-semibold text-slate-700 mb-1.5; }
+@utility badge { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap; }
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: white; }
+}
