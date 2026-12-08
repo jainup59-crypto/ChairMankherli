@@ -10,7 +10,7 @@ import { uploadUrl } from '@/lib/constants';
 import { DeptIcon } from '@/components/Icons';
 import { deptName, pick, useLang } from '@/lib/i18n';
 import {
-  CircleAlert, CircleCheckBig, Download, FileArchive, MapPin, Phone, Plus, Printer, QrCode, ScanLine, TriangleAlert,
+  CircleAlert, CircleCheckBig, Download, FileArchive, MapPin, Phone, Plus, Printer, QrCode, ScanLine, Trash2, TriangleAlert,
 } from 'lucide-react';
 
 const BASE_KEY = 'js_qr_base';
@@ -213,6 +213,15 @@ function QrPage() {
     } catch (e) { setErr(e.message); }
   }
 
+  async function removeQr(q) {
+    if (!confirm(t(`QR "${q.label}" हमेशा के लिए हटाएँ? छपा हुआ QR फिर काम नहीं करेगा (फ़ॉर्म खुलेगा, पर QR की गिनती नहीं होगी)। इससे आई शिकायतें बनी रहेंगी।`, `Delete QR "${q.label}" permanently? The printed QR will no longer be tracked (the form still opens). Complaints from it stay.`))) return;
+    try {
+      await api(`/admin/qr-codes/${q.id}`, { method: 'DELETE' });
+      setSelected((s) => s.filter((x) => x !== q.id));
+      load();
+    } catch (e) { setErr(e.message); }
+  }
+
   async function rename(q) {
     const label = window.prompt(t('QR का नया नाम / जगह', 'New QR name / place'), q.label);
     if (!label || label === q.label) return;
@@ -306,6 +315,7 @@ function QrPage() {
                       const a = Object.assign(document.createElement('a'), { href: d, download: `QR-${safeName(q.label)}-${q.code}.png` });
                       document.body.appendChild(a); a.click(); a.remove();
                     }} className="btn-ghost btn-sm" aria-label={t('PNG डाउनलोड', 'Download PNG')}><Download className="h-4 w-4" /></button>
+                    <button onClick={() => removeQr(q)} className="btn-ghost btn-sm text-red-600" aria-label={t('QR हटाएँ', 'Delete QR')} title={t('QR हटाएँ', 'Delete QR')}><Trash2 className="h-4 w-4" /></button>
                   </td>
                 </tr>
               ))}

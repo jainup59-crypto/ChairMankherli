@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import ChairmanOnly, { Modal } from '@/components/ChairmanOnly';
 import { api } from '@/lib/api';
 import { DEPT_ICONS, DeptIcon, deptIconKey } from '@/components/Icons';
-import { Building2, CircleAlert, Pencil, Plus } from 'lucide-react';
+import { Building2, CircleAlert, Pencil, Plus, Trash2 } from 'lucide-react';
 import { deptName, useLang } from '@/lib/i18n';
 
 const EMPTY = { name_hi: '', name_en: '', icon: 'pin', sla_days: 7, sort_order: 0, is_active: true };
@@ -26,6 +26,16 @@ function Departments() {
     try {
       if (edit.id) await api(`/admin/departments/${edit.id}`, { method: 'PUT', body: edit });
       else await api('/admin/departments', { method: 'POST', body: edit });
+      setEdit(null);
+      load();
+    } catch (e2) { setErr(e2.message); }
+  }
+
+  async function remove() {
+    if (!confirm(t(`विभाग "${edit.name_hi}" हमेशा के लिए हटाएँ?`, `Delete department "${edit.name_en}" permanently?`))) return;
+    setErr('');
+    try {
+      await api(`/admin/departments/${edit.id}`, { method: 'DELETE' });
       setEdit(null);
       load();
     } catch (e2) { setErr(e2.message); }
@@ -77,6 +87,9 @@ function Departments() {
             <label className="flex items-center gap-2"><input type="checkbox" checked={edit.is_active} onChange={set('is_active')} /> {t('सक्रिय (फ़ॉर्म में दिखेगा)', 'Active (shown in the form)')}</label>
             {err ? <p className="flex items-center gap-2 rounded-lg bg-red-50 p-2 text-sm text-red-700"><CircleAlert className="h-4 w-4 shrink-0" /> {err}</p> : null}
             <button className="btn-primary w-full">{t('सेव करें', 'Save')}</button>
+            {edit.id ? (
+              <button type="button" onClick={remove} className="btn-ghost w-full text-red-600"><Trash2 className="h-4 w-4" /> {t('विभाग हटाएँ', 'Delete department')}</button>
+            ) : null}
           </form>
         </Modal>
       ) : null}

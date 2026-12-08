@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import ChairmanOnly, { Modal } from '@/components/ChairmanOnly';
 import { api } from '@/lib/api';
-import { CircleAlert, Map, Plus } from 'lucide-react';
+import { CircleAlert, Map, Plus, Trash2 } from 'lucide-react';
 import { useLang, wardName } from '@/lib/i18n';
 
 function Wards() {
@@ -21,6 +21,16 @@ function Wards() {
     try {
       if (edit.id) await api(`/admin/wards/${edit.id}`, { method: 'PUT', body: edit });
       else await api('/admin/wards', { method: 'POST', body: edit });
+      setEdit(null);
+      load();
+    } catch (e2) { setErr(e2.message); }
+  }
+
+  async function remove() {
+    if (!confirm(t(`वार्ड ${edit.ward_no} हटाएँ? पुरानी शिकायतें रहेंगी, बस उनका वार्ड खाली हो जाएगा।`, `Delete ward ${edit.ward_no}? Old complaints stay, only their ward will be cleared.`))) return;
+    setErr('');
+    try {
+      await api(`/admin/wards/${edit.id}`, { method: 'DELETE' });
       setEdit(null);
       load();
     } catch (e2) { setErr(e2.message); }
@@ -52,6 +62,9 @@ function Wards() {
             <label className="flex items-center gap-2"><input type="checkbox" checked={edit.is_active} onChange={(e) => setEdit({ ...edit, is_active: e.target.checked })} /> {t('सक्रिय', 'Active')}</label>
             {err ? <p className="flex items-center gap-2 rounded-lg bg-red-50 p-2 text-sm text-red-700"><CircleAlert className="h-4 w-4 shrink-0" /> {err}</p> : null}
             <button className="btn-primary w-full">{t('सेव करें', 'Save')}</button>
+            {edit.id ? (
+              <button type="button" onClick={remove} className="btn-ghost w-full text-red-600"><Trash2 className="h-4 w-4" /> {t('वार्ड हटाएँ', 'Delete ward')}</button>
+            ) : null}
           </form>
         </Modal>
       ) : null}

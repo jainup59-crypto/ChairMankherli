@@ -195,6 +195,27 @@ router.put('/departments/:id', chairmanOnly, async (req, res) => {
   res.json({ message: 'Vibhag update ho gaya' });
 });
 
+router.delete('/departments/:id', chairmanOnly, async (req, res) => {
+  const id = toId(req.params.id);
+  const d = await Department.findOne({ id }).lean();
+  if (!d) return res.status(404).json({ message: 'Vibhag nahi mila' });
+  // shikayat ke liye vibhag zaroori hai, isliye shikayatein hon to pehle unhe hatana / transfer karna hoga
+  const [complaints, officers] = await Promise.all([
+    Complaint.countDocuments({ department_id: id }),
+    Admin.countDocuments({ department_id: id }),
+  ]);
+  if (complaints) {
+    return res.status(400).json({ message: `Is vibhag me ${complaints} shikayat hai. Pehle unhe doosre vibhag me bhejein ya delete karein, ya vibhag ko band (inactive) kar dein.` });
+  }
+  if (officers) {
+    return res.status(400).json({ message: `Is vibhag me ${officers} adhikari hai. Pehle unhe hatayein ya doosre vibhag me daalein.` });
+  }
+  await QrCode.updateMany({ department_id: id }, { department_id: null });
+  await Department.deleteOne({ id });
+  await audit(req, 'department_deleted', { id, name: d.name_hi });
+  res.json({ message: 'Vibhag delete ho gaya' });
+});
+
 /* ------------------------------ WARDS ------------------------------ */
 router.get('/wards', async (req, res) => {
   res.json({ data: sortWards(await Ward.find({}, { _id: 0 }).lean()) });
@@ -229,6 +250,19 @@ router.put('/wards/:id', chairmanOnly, async (req, res) => {
   await audit(req, 'ward_updated', { id: Number(req.params.id), ward_no, name, is_active });
   res.json({ message: 'Ward update ho gaya' });
 });
+
+router.delete('/wards/:id', chairmanOnly, async (req, res) => {
+  const id = toId(req.params.id);
+  const w = await Ward.findOne({ id }).lean();
+  if (!w) return res.status(404).json({ message: 'Ward nahi mila' });
+  // ward vaikalpik hai: purani shikayatein bani rahengi, bas unka ward khaali ho jaayega
+  await Complaint.updateMany({ ward_id: id }, { ward_id: null });
+  await QrCode.updateMany({ ward_id: id }, { ward_id: null });
+  await Ward.deleteOne({ id });
+  await audit(req, 'ward_deleted', { id, ward_no: w.ward_no, name: w.name });
+  res.json({ message: 'Ward delete ho gaya' });
+});
+
 
 /* ------------------------------ SUB-ADMINS (users) ------------------------------ */
 router.get('/users', chairmanOnly, async (req, res) => {
@@ -417,6 +451,17 @@ router.put('/qr-codes/:id', chairmanOnly, async (req, res) => {
   if (!r.matchedCount) return res.status(404).json({ message: 'QR nahi mila' });
   await audit(req, 'qr_updated', { id, label, is_active });
   res.json({ message: 'QR update ho gaya' });
+});
+
+router.delete('/qr-codes/:id', chairmanOnly, async (req, res) => {
+  const id = toId(req.params.id);
+  const q = await QrCode.findOne({ id }).lean();
+  if (!q) return res.status(404).json({ message: 'QR nahi mila' });
+  // is QR se aayi shikayatein bani rahengi
+  await Complaint.updateMany({ qr_id: id }, { qr_id: null });
+  await QrCode.deleteOne({ id });
+  await audit(req, 'qr_deleted', { id, label: q.label, code: q.code });
+  res.json({ message: 'QR delete ho gaya' });
 });
 
 /* ------------------------------ SETTINGS ------------------------------ */

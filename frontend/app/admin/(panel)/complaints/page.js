@@ -9,7 +9,7 @@ import { api, auth } from '@/lib/api';
 import { fmtDate } from '@/lib/constants';
 import { DeptIcon } from '@/components/Icons';
 import { deptName, useLang, wardName } from '@/lib/i18n';
-import { AlarmClock, Camera, CircleAlert, ClipboardList, Download, Printer, Search, Undo2, X } from 'lucide-react';
+import { AlarmClock, Camera, CircleAlert, ClipboardList, Download, Printer, Search, Trash2, Undo2, X } from 'lucide-react';
 
 const FILTER_KEYS = ['status', 'department_id', 'ward_id', 'qr_id', 'priority', 'q', 'from', 'to', 'sort', 'page'];
 
@@ -35,10 +35,22 @@ function List() {
     router.push(`${pathname}?${next}`);
   }, [params, pathname, router]);
 
+  const chairman = isChairman(admin);
+  const [reload, setReload] = useState(0);
+
+  // sirf Chairman: shikayat hamesha ke liye hatana
+  async function removeComplaint(c) {
+    if (!confirm(t(`शिकायत ${c.ticket_no} हमेशा के लिए हटाएँ? यह वापस नहीं आएगी।`, `Delete complaint ${c.ticket_no} permanently? It cannot be recovered.`))) return;
+    try {
+      await api(`/admin/complaints/${c.id}`, { method: 'DELETE' });
+      setReload((n) => n + 1);
+    } catch (e) { alert(e.message); }
+  }
+
   useEffect(() => {
     setData(null);
     api(`/admin/complaints?${qs}`).then(setData).catch((e) => setError(e.message));
-  }, [qs]);
+  }, [qs, reload]);
 
   useEffect(() => {
     api('/admin/wards').then((r) => setWards(r.data)).catch(() => {});
@@ -122,11 +134,12 @@ function List() {
               <tr>
                 <th className="p-3">{t('टिकट / तारीख', 'Ticket / Date')}</th><th className="p-3">{t('समस्या', 'Problem')}</th><th className="p-3">{t('विभाग', 'Department')}</th>
                 <th className="p-3">{t('नागरिक / स्थान', 'Citizen / Location')}</th><th className="p-3">{t('स्थिति', 'Status')}</th><th className="p-3">{t('लक्ष्य तिथि', 'Due date')}</th>
+                {chairman ? <th className="p-3"><span className="sr-only">{t('हटाएँ', 'Delete')}</span></th> : null}
               </tr>
             </thead>
             <tbody>
-              {!data ? <tr><td colSpan={6} className="p-8 text-center text-slate-400">{t('लोड हो रहा है...', 'Loading...')}</td></tr> : null}
-              {data && data.data.length === 0 ? <tr><td colSpan={6} className="p-8 text-center text-slate-400">{t('कोई शिकायत नहीं मिली', 'No complaints found')}</td></tr> : null}
+              {!data ? <tr><td colSpan={chairman ? 7 : 6} className="p-8 text-center text-slate-400">{t('लोड हो रहा है...', 'Loading...')}</td></tr> : null}
+              {data && data.data.length === 0 ? <tr><td colSpan={chairman ? 7 : 6} className="p-8 text-center text-slate-400">{t('कोई शिकायत नहीं मिली', 'No complaints found')}</td></tr> : null}
               {data?.data.map((c) => (
                 <tr key={c.id} onClick={() => router.push(`/admin/complaints/${c.id}`)}
                   className={`cursor-pointer border-t hover:bg-orange-50 ${c.is_overdue ? 'bg-red-50/60' : ''}`}>
@@ -150,6 +163,12 @@ function List() {
                   <td className={`p-3 align-top whitespace-nowrap text-xs ${c.is_overdue ? 'font-bold text-red-600' : 'text-slate-500'}`}>
                     {c.is_overdue ? <AlarmClock className="mr-1 inline h-3.5 w-3.5 align-[-2px]" /> : null}{fmtDate(c.due_at, false)}
                   </td>
+                  {chairman ? (
+                    <td className="p-3 align-top">
+                      <button onClick={(e) => { e.stopPropagation(); removeComplaint(c); }} className="btn-ghost btn-sm text-red-600"
+                        aria-label={t('शिकायत हटाएँ', 'Delete complaint')} title={t('शिकायत हटाएँ', 'Delete complaint')}><Trash2 className="h-4 w-4" /></button>
+                    </td>
+                  ) : null}
                 </tr>
               ))}
             </tbody>
