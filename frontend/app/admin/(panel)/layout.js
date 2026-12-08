@@ -16,7 +16,7 @@ import {
 const NAV = [
   { href: '/admin/dashboard', hi: 'डैशबोर्ड', en: 'Dashboard', icon: LayoutDashboard },
   { href: '/admin/complaints', hi: 'शिकायतें', en: 'Complaints', icon: ClipboardList },
-  { href: '/admin/qr', hi: 'QR कोड', en: 'QR Codes', icon: QrCode, chairman: true },
+  { href: '/admin/qr', hi: 'QR कोड', en: 'QR Code', icon: QrCode, chairman: true },
   { href: '/admin/users', hi: 'विभाग अधिकारी (Sub-admin)', en: 'Department Officers', icon: Users, chairman: true },
   { href: '/admin/departments', hi: 'विभाग', en: 'Departments', icon: Building2, chairman: true },
   { href: '/admin/wards', hi: 'वार्ड', en: 'Wards', icon: Map, chairman: true },

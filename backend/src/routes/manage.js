@@ -380,6 +380,24 @@ router.delete('/users/:id', chairmanOnly, async (req, res) => {
 const QR_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const newQrCode = () => Array.from(crypto.randomBytes(7), (b) => QR_ALPHABET[b % QR_ALPHABET.length]).join('');
 
+/**
+ * Poore Kherli ka ek hi QR. Pehla chalu QR hi "main" QR hai; na ho to apne aap ban jaata hai.
+ * (Isse scan aur shikayaton ki ginti milti rehti hai.)
+ */
+router.get('/qr-main', chairmanOnly, async (req, res) => {
+  let q = await QrCode.findOne({ is_active: true }).sort({ id: 1 }).lean();
+  if (!q) {
+    const org = await Setting.findById('org_name').lean();
+    const doc = { code: newQrCode(), label: (org && org.value) || 'नगर पालिका', ward_id: null, department_id: null };
+    doc.id = await nextId('qr_codes');
+    await QrCode.create(doc);
+    await audit(req, 'qr_created', { count: 1 });
+    q = await QrCode.findOne({ id: doc.id }).lean();
+  }
+  const complaints = await Complaint.countDocuments({ qr_id: q.id });
+  res.json({ data: { id: q.id, code: q.code, scans: q.scans || 0, last_scan_at: q.last_scan_at || null, created_at: q.created_at, complaints } });
+});
+
 router.get('/qr-codes', chairmanOnly, async (req, res) => {
   const rows = await QrCode.find({}, { _id: 0 }).sort({ id: -1 }).lean();
   const [wards, depts, counts] = await Promise.all([
