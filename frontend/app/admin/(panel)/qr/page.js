@@ -8,7 +8,7 @@ import { LotusMark } from '@/components/PublicShell';
 import { api } from '@/lib/api';
 import { uploadUrl } from '@/lib/constants';
 import { DeptIcon } from '@/components/Icons';
-import { deptName, pick, useLang, wardName } from '@/lib/i18n';
+import { deptName, pick, useLang } from '@/lib/i18n';
 import {
   CircleAlert, CircleCheckBig, Download, FileArchive, MapPin, Phone, Plus, Printer, QrCode, ScanLine, TriangleAlert,
 } from 'lucide-react';
@@ -69,31 +69,26 @@ function Poster({ qr, img, settings, dept }) {
   );
 }
 
-function CreateQr({ wards, depts, onCreated }) {
+function CreateQr({ depts, onCreated }) {
   const { t, lang } = useLang();
-  const [mode, setMode] = useState('wards'); // wards | places
-  const [picked, setPicked] = useState([]);
   const [places, setPlaces] = useState('');
-  const [ward, setWard] = useState('');
   const [dept, setDept] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null);
 
-  const items = mode === 'wards'
-    ? wards.filter((w) => picked.includes(w.id)).map((w) => ({ label: wardName(w.name, lang), ward_id: w.id, department_id: dept || null }))
-    : places.split('\n').map((l) => l.trim()).filter(Boolean)
-      .map((label) => ({ label, ward_id: ward || null, department_id: dept || null }));
+  // QR poore Kherli ke liye hai — ward nagrik form me khud chunta hai
+  const items = places.split('\n').map((l) => l.trim()).filter(Boolean)
+    .map((label) => ({ label, department_id: dept || null }));
 
   async function create(e) {
     e.preventDefault();
     setMsg(null);
-    if (!items.length) return setMsg({ ok: false, text: mode === 'wards' ? t('कम से कम एक वार्ड चुनें', 'Select at least one ward') : t('कम से कम एक जगह का नाम लिखें', 'Write at least one place name') });
+    if (!items.length) return setMsg({ ok: false, text: t('कम से कम एक जगह का नाम लिखें', 'Write at least one place name') });
     if (items.length > 200) return setMsg({ ok: false, text: t('एक बार में अधिकतम 200 QR', 'Maximum 200 QR codes at once') });
     setBusy(true);
     try {
       const r = await api('/admin/qr-codes', { method: 'POST', body: { items } });
       setMsg({ ok: true, text: r.message + t(' — नीचे सूची में चुनकर प्रिंट / डाउनलोड करें', ' — select them in the list below to print / download') });
-      setPicked([]);
       setPlaces('');
       onCreated(r.codes);
     } catch (e2) {
@@ -106,48 +101,12 @@ function CreateQr({ wards, depts, onCreated }) {
   return (
     <form onSubmit={create} className="no-print card space-y-4 p-5">
       <h2 className="flex items-center gap-2 text-lg font-bold"><Plus className="h-5 w-5 text-saffron-600" /> {t('नए QR बनाएँ (एक साथ कई)', 'Create new QR codes (many at once)')}</h2>
-      <div className="flex gap-1 rounded-xl bg-slate-100 p-1 text-sm font-semibold">
-        {[['wards', t('हर वार्ड का एक QR', 'One QR per ward')], ['places', t('जगह के नाम से', 'By place name')]].map(([v, l]) => (
-          <button type="button" key={v} onClick={() => setMode(v)}
-            className={`flex-1 rounded-lg px-3 py-2 ${mode === v ? 'bg-white text-saffron-700 shadow-sm' : 'text-slate-600'}`}>{l}</button>
-        ))}
+      <p className="text-sm text-slate-500">{t('QR पूरे खेरली के लिए है — शिकायत करने वाला अपना वार्ड फ़ॉर्म में खुद चुनेगा।', 'QR codes are for all of Kherli — the citizen selects their own ward in the form.')}</p>
+      <div>
+        <label className="label">{t('जगह के नाम — हर लाइन में एक (जहाँ QR लगेगा)', 'Place names — one per line (where the QR will be put up)')}</label>
+        <textarea className="input min-h-36 font-mono text-sm" value={places} onChange={(e) => setPlaces(e.target.value)}
+          placeholder={t('बस स्टैंड\nमुख्य बाज़ार\nपंचायत भवन\nसरकारी अस्पताल गेट', 'Bus stand\nMain market\nPanchayat bhawan\nGovt. hospital gate')} />
       </div>
-
-      {mode === 'wards' ? (
-        <div>
-          <div className="mb-2 flex items-center justify-between text-sm">
-            <span className="label mb-0">{t('वार्ड चुनें', 'Select wards')} ({picked.length} {t('चुने', 'selected')})</span>
-            <span className="flex gap-3">
-              <button type="button" className="text-saffron-700 underline" onClick={() => setPicked(wards.map((w) => w.id))}>{t('सभी', 'All')}</button>
-              <button type="button" className="text-slate-500 underline" onClick={() => setPicked([])}>{t('कोई नहीं', 'None')}</button>
-            </span>
-          </div>
-          <div className="grid max-h-56 grid-cols-2 gap-1.5 overflow-y-auto rounded-xl border p-2 sm:grid-cols-3 lg:grid-cols-4">
-            {wards.map((w) => (
-              <label key={w.id} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-orange-50">
-                <input type="checkbox" checked={picked.includes(w.id)}
-                  onChange={(e) => setPicked((p) => (e.target.checked ? [...p, w.id] : p.filter((x) => x !== w.id)))} />
-                {wardName(w.name, lang)}
-              </label>
-            ))}
-          </div>
-        </div>
-      ) : (
-        <div className="grid gap-3 sm:grid-cols-[1fr_220px]">
-          <div>
-            <label className="label">{t('जगह के नाम — हर लाइन में एक', 'Place names — one per line')}</label>
-            <textarea className="input min-h-36 font-mono text-sm" value={places} onChange={(e) => setPlaces(e.target.value)}
-              placeholder={t('बस स्टैंड\nमुख्य बाज़ार\nपंचायत भवन\nसरकारी अस्पताल गेट', 'Bus stand\nMain market\nPanchayat bhawan\nGovt. hospital gate')} />
-          </div>
-          <div>
-            <label className="label">{t('वार्ड (वैकल्पिक)', 'Ward (optional)')}</label>
-            <select className="input" value={ward} onChange={(e) => setWard(e.target.value)}>
-              <option value="">{t('— कोई नहीं —', '— None —')}</option>
-              {wards.map((w) => <option key={w.id} value={w.id}>{wardName(w.name, lang)}</option>)}
-            </select>
-          </div>
-        </div>
-      )}
 
       <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
         <div>
@@ -174,7 +133,6 @@ function QrPage() {
   const { t, lang } = useLang();
   const [base, setBase] = useState('');
   const [err, setErr] = useState('');
-  const [wards, setWards] = useState([]);
   const [depts, setDepts] = useState([]);
   const [settings, setSettings] = useState({});
   const [rows, setRows] = useState(null);
@@ -193,7 +151,6 @@ function QrPage() {
     try { saved = localStorage.getItem(BASE_KEY) || ''; } catch {}
     setBase(saved || process.env.NEXT_PUBLIC_SITE_URL || window.location.origin);
     const fail = (e) => setErr(e.message);
-    api('/admin/wards').then((r) => setWards(r.data.filter((w) => w.is_active))).catch(fail);
     api('/admin/departments').then((r) => setDepts(r.data.filter((d) => d.is_active))).catch(fail);
     api('/admin/settings').then((r) => setSettings(r.data)).catch(fail);
     load();
@@ -274,8 +231,8 @@ function QrPage() {
         <h1 className="flex items-center gap-2 text-2xl font-extrabold"><QrCode className="h-7 w-7 text-saffron-600" /> {t('QR कोड', 'QR Codes')}</h1>
         <p className="text-slate-500">
           {t(
-            'जितने चाहें उतने QR बनाएँ — हर वार्ड, बाज़ार, बस स्टैंड, पंचायत भवन के लिए अलग। हर QR का अपना कोड है, इसलिए पता चलता है कि कौनसा QR कितनी बार स्कैन हुआ और उससे कितनी शिकायतें आईं।',
-            'Create as many QR codes as you need — a separate one for each ward, market, bus stand or panchayat bhawan. Each QR has its own code, so you can see how often it was scanned and how many complaints came from it.'
+            'जितने चाहें उतने QR बनाएँ — बाज़ार, बस स्टैंड, पंचायत भवन जैसी हर जगह के लिए अलग। QR पूरे खेरली के लिए है, वार्ड नागरिक खुद चुनता है। हर QR का अपना कोड है, इसलिए पता चलता है कि कौनसा QR कितनी बार स्कैन हुआ और उससे कितनी शिकायतें आईं।',
+            'Create as many QR codes as you need — a separate one for each place like a market, bus stand or panchayat bhawan. QR codes are for all of Kherli; the citizen selects the ward. Each QR has its own code, so you can see how often it was scanned and how many complaints came from it.'
           )}
         </p>
       </div>
@@ -287,7 +244,7 @@ function QrPage() {
         {isLocal ? <p className="mt-1 flex gap-1.5 text-sm font-semibold text-amber-700"><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {t('अभी localhost है — टेस्ट के लिए ठीक, पर ये QR दूसरों के फोन पर नहीं खुलेंगे। वेबसाइट लाइव होने के बाद अपना डोमेन डालकर दोबारा प्रिंट करें (QR कोड वही रहेंगे)।', 'This is localhost — fine for testing, but these QR codes will not open on other phones. Once the website is live, enter your domain and print again (the QR codes stay the same).')}</p> : null}
       </div>
 
-      <CreateQr wards={wards} depts={depts} onCreated={() => load()} />
+      <CreateQr depts={depts} onCreated={() => load()} />
 
       {err ? <p className="no-print flex items-center gap-2 rounded-xl bg-red-50 p-3 text-red-700"><CircleAlert className="h-5 w-5" /> {err}</p> : null}
 
@@ -315,13 +272,13 @@ function QrPage() {
                   <input type="checkbox" aria-label={t('सभी चुनें', 'Select all')} checked={visible.length > 0 && visible.every((r) => selected.includes(r.id))}
                     onChange={(e) => setSelected(e.target.checked ? visible.map((r) => r.id) : [])} />
                 </th>
-                <th className="p-3">{t('जगह / नाम', 'Place / name')}</th><th className="p-3">{t('वार्ड', 'Ward')}</th><th className="p-3">{t('विभाग', 'Department')}</th>
+                <th className="p-3">{t('जगह / नाम', 'Place / name')}</th><th className="p-3">{t('विभाग', 'Department')}</th>
                 <th className="p-3 text-right">{t('स्कैन', 'Scans')}</th><th className="p-3 text-right">{t('शिकायतें', 'Complaints')}</th><th className="p-3">{t('स्थिति', 'Status')}</th><th className="p-3" />
               </tr>
             </thead>
             <tbody>
-              {rows === null ? <tr><td colSpan={8} className="p-6 text-center text-slate-400">{t('लोड हो रहा है...', 'Loading...')}</td></tr> : null}
-              {rows && !visible.length ? <tr><td colSpan={8} className="p-6 text-center text-slate-400">{t('अभी कोई QR नहीं — ऊपर से बनाएँ', 'No QR codes yet — create them above')}</td></tr> : null}
+              {rows === null ? <tr><td colSpan={7} className="p-6 text-center text-slate-400">{t('लोड हो रहा है...', 'Loading...')}</td></tr> : null}
+              {rows && !visible.length ? <tr><td colSpan={7} className="p-6 text-center text-slate-400">{t('अभी कोई QR नहीं — ऊपर से बनाएँ', 'No QR codes yet — create them above')}</td></tr> : null}
               {visible.map((q) => (
                 <tr key={q.id} className={`border-t ${q.is_active ? '' : 'opacity-50'}`}>
                   <td className="p-3">
@@ -332,7 +289,6 @@ function QrPage() {
                     <div className="font-semibold">{q.label}</div>
                     <div className="font-mono text-xs text-slate-400">{q.code}</div>
                   </td>
-                  <td className="p-3">{wardName(q.ward_name, lang) || '—'}</td>
                   <td className="p-3">{q.dept_hi ? <span className="inline-flex items-center gap-1.5"><DeptIcon icon={q.dept_icon} slug={q.dept_slug} className="h-4 w-4 text-saffron-600" /> {deptName(q, lang)}</span> : t('सभी', 'All')}</td>
                   <td className="p-3 text-right font-semibold">{q.scans}</td>
                   <td className="p-3 text-right">

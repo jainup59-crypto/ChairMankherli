@@ -45,7 +45,7 @@ function ComplaintForm() {
   const source = qrCode || params.get('src') === 'qr' ? 'qr' : 'web';
   const [qrInfo, setQrInfo] = useState(null); // { label } — kis QR se aaye
 
-  // QR me ward / vibhag pehle se ho to bhar do; naam-mobile pichli baar ka yaad rakho
+  // QR me vibhag pehle se ho to bhar do; naam-mobile-ward pichli baar ka yaad rakho (ward nagrik khud chunta hai)
   useEffect(() => {
     let saved = {};
     try { saved = JSON.parse(localStorage.getItem(SAVED_KEY) || '{}'); } catch {}
@@ -53,12 +53,12 @@ function ComplaintForm() {
       ...f,
       citizen_name: saved.citizen_name || '',
       citizen_mobile: saved.citizen_mobile || '',
-      ward_id: params.get('ward') || saved.ward_id || '',
+      ward_id: saved.ward_id || '',
       department_id: params.get('dept') || '',
     }));
   }, [params]);
 
-  // Naya QR (?q=CODE): server se us QR ka ward / vibhag lao (scan bhi gina jaata hai)
+  // Naya QR (?q=CODE): server se us QR ki jagah / vibhag lao (scan bhi gina jaata hai)
   useEffect(() => {
     if (!qrCode) return;
     api(`/public/qr/${encodeURIComponent(qrCode)}`, { auth: false })
@@ -66,7 +66,6 @@ function ComplaintForm() {
         setQrInfo({ label: q.label });
         setForm((f) => ({
           ...f,
-          ward_id: q.ward_id ? String(q.ward_id) : f.ward_id,
           department_id: q.department_id ? String(q.department_id) : f.department_id,
         }));
       })

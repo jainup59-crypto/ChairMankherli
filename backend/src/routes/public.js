@@ -44,7 +44,7 @@ router.get('/meta', async (req, res) => {
 
 const qrLimiter = rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false });
 
-/** QR scan hone par: us QR ka ward / vibhag batata hai aur scan ginta hai */
+/** QR scan hone par: us QR ki jagah / vibhag batata hai aur scan ginta hai (ward nagrik khud chunta hai) */
 router.get('/qr/:code', qrLimiter, async (req, res) => {
   const code = clean(req.params.code, 12).toUpperCase();
   const q = await QrCode.findOneAndUpdate(
@@ -53,13 +53,9 @@ router.get('/qr/:code', qrLimiter, async (req, res) => {
     { returnDocument: 'after' }
   ).lean();
   if (!q) return res.status(404).json({ message: 'Ye QR code band hai. Aap fir bhi niche form bhar sakte hain.' });
-  const [ward, dept] = await Promise.all([
-    q.ward_id ? Ward.exists({ id: q.ward_id, is_active: true }) : null,
-    q.department_id ? Department.exists({ id: q.department_id, is_active: true }) : null,
-  ]);
+  const dept = q.department_id ? await Department.exists({ id: q.department_id, is_active: true }) : null;
   res.json({
     label: q.label,
-    ward_id: ward ? q.ward_id : null,
     department_id: dept ? q.department_id : null,
   });
 });
@@ -82,14 +78,13 @@ router.post('/complaints', submitLimiter, upload.single('photo'), checkUploadedI
     qr_id: null,
   };
 
-  // kis QR se aayi (code se pehchaan); ward khaali ho to QR wala ward
+  // kis QR se aayi (code se pehchaan). Ward sirf wahi jo nagrik ne chuna.
   const qrCode = clean(b.qr_code, 12).toUpperCase();
   if (qrCode) {
-    const q = await QrCode.findOne({ code: qrCode, is_active: true }, { id: 1, ward_id: 1 }).lean();
+    const q = await QrCode.findOne({ code: qrCode, is_active: true }, { id: 1 }).lean();
     if (q) {
       data.qr_id = q.id;
       data.source = 'qr';
-      if (!data.ward_id && q.ward_id) data.ward_id = q.ward_id;
     }
   }
 

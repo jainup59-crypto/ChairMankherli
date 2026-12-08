@@ -374,23 +374,22 @@ router.get('/qr-codes', chairmanOnly, async (req, res) => {
 
 /**
  * Ek ya bahut saare QR ek saath:
- *  { items: [{ label, ward_id, department_id }, ...] }   (max 200)
+ *  { items: [{ label, department_id }, ...] }   (max 200)
+ * QR poore Kherli ke liye hota hai — ward nagrik form me khud chunta hai, isliye QR par ward nahi rakhte.
  */
 router.post('/qr-codes', chairmanOnly, async (req, res) => {
   const items = Array.isArray(req.body?.items) ? req.body.items.slice(0, 200) : [];
   if (!items.length) return res.status(400).json({ message: 'Kam se kam ek QR ki jaankari dein' });
 
-  const [wards, depts] = await Promise.all([Ward.find({}, { id: 1 }).lean(), Department.find({}, { id: 1 }).lean()]);
-  const wardIds = new Set(wards.map((w) => w.id));
+  const depts = await Department.find({}, { id: 1 }).lean();
   const deptIds = new Set(depts.map((d) => d.id));
 
   const rows = [];
   for (const it of items) {
     const label = clean(it.label, 150);
     if (!label) return res.status(400).json({ message: 'Har QR ka naam / jagah likhein' });
-    const ward_id = wardIds.has(Number(it.ward_id)) ? Number(it.ward_id) : null;
     const department_id = deptIds.has(Number(it.department_id)) ? Number(it.department_id) : null;
-    rows.push({ code: newQrCode(), label, ward_id, department_id });
+    rows.push({ code: newQrCode(), label, ward_id: null, department_id });
   }
   const firstId = await nextId('qr_codes', rows.length); // saare id ek saath
   rows.forEach((r, i) => (r.id = firstId + i));
@@ -408,14 +407,13 @@ router.post('/qr-codes', chairmanOnly, async (req, res) => {
 router.put('/qr-codes/:id', chairmanOnly, async (req, res) => {
   const label = clean(req.body?.label, 150);
   if (!label) return res.status(400).json({ message: 'Naam / jagah likhein' });
-  const ward_id = toId(req.body?.ward_id);
   const department_id = toId(req.body?.department_id);
   const is_active = !(req.body?.is_active === false || req.body?.is_active === 0);
-  if ((ward_id && !(await Ward.exists({ id: ward_id }))) || (department_id && !(await Department.exists({ id: department_id })))) {
-    return res.status(400).json({ message: 'Ward ya vibhag sahi nahi' });
+  if (department_id && !(await Department.exists({ id: department_id }))) {
+    return res.status(400).json({ message: 'Vibhag sahi nahi hai' });
   }
   const id = toId(req.params.id);
-  const r = await QrCode.updateOne({ id }, { label, ward_id, department_id, is_active });
+  const r = await QrCode.updateOne({ id }, { label, ward_id: null, department_id, is_active });
   if (!r.matchedCount) return res.status(404).json({ message: 'QR nahi mila' });
   await audit(req, 'qr_updated', { id, label, is_active });
   res.json({ message: 'QR update ho gaya' });
